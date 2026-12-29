@@ -1,0 +1,115 @@
+# The line, in order. Every number here is ILLUSTRATIVE: replace with your own quality limits.
+#
+# Each check:
+#   limit      max = higher is worse, min = lower is worse
+#   warn/fail  past warn is borderline, past fail is a defect
+#   on_fail    rework | scrap | downgrade
+#   caused_by  the station that usually creates this defect (default: this one)
+#   typical    [mean, spread] used only by the simulator
+# Each station:
+#   gate       borderline results here go to a person
+#   return_to  where a reworked panel rejoins the line (default: this station)
+
+max_reworks: 2
+
+stations:
+  - id: cell_inspection
+    name: Incoming cell inspection
+    checks:
+      - {metric: chipped_cells, unit: cells, limit: max, warn: 0, fail: 1, defect: Chipped or broken cell, on_fail: rework, typical: [0, 0.1]}
+      - {metric: efficiency_spread, unit: "%", limit: max, warn: 0.3, fail: 0.5, defect: Mismatched cell efficiency, on_fail: rework, typical: [0.12, 0.03]}
+
+  - id: glass_loading
+    name: Glass washing and loading
+    checks:
+      - {metric: scratch_length, unit: mm, limit: max, warn: 5, fail: 15, defect: Scratched glass, on_fail: rework, typical: [1, 0.8]}
+      - {metric: glass_particles, unit: count, limit: max, warn: 3, fail: 6, defect: Contaminated glass, on_fail: rework, typical: [0.6, 0.5]}
+
+  - id: front_encapsulant
+    name: Front encapsulant layup
+    checks:
+      - {metric: sheet_offset, unit: mm, limit: max, warn: 3, fail: 5, defect: Misaligned encapsulant, on_fail: rework, typical: [1, 0.4]}
+
+  - id: stringing
+    name: Tabbing and stringing
+    checks:
+      - {metric: ribbon_offset, unit: mm, limit: max, warn: 0.3, fail: 0.5, defect: Ribbon misalignment, on_fail: rework, typical: [0.1, 0.04]}
+      - {metric: solder_temp_error, unit: C, limit: max, warn: 8, fail: 15, defect: Solder temperature out of range, on_fail: rework, typical: [2, 1.2]}
+
+  - id: string_layup
+    name: String layup
+    checks:
+      - {metric: string_gap_error, unit: mm, limit: max, warn: 0.5, fail: 1.0, defect: Uneven string spacing, on_fail: rework, typical: [0.15, 0.07]}
+
+  - id: bussing
+    name: Bussing (string interconnection)
+    checks:
+      - {metric: open_bus_joints, unit: joints, limit: max, warn: 0, fail: 1, defect: Open busbar joint, on_fail: rework, typical: [0, 0.1]}
+
+  - id: rear_layup
+    name: Rear encapsulant and backsheet layup
+    checks:
+      - {metric: foreign_objects, unit: count, limit: max, warn: 0, fail: 1, defect: Foreign material, on_fail: rework, typical: [0, 0.1]}
+      - {metric: backsheet_wrinkle, unit: mm, limit: max, warn: 5, fail: 10, defect: Wrinkled backsheet, on_fail: rework, typical: [1, 0.8]}
+
+  - id: pre_lam_el
+    name: Pre-lamination EL and visual
+    gate: true            # last cheap chance to repair: lamination seals the panel
+    return_to: string_layup
+    checks:
+      - {metric: cracked_cells, unit: cells, limit: max, warn: 1, fail: 3, defect: Microcracks, on_fail: rework, caused_by: stringing, typical: [0.1, 0.25]}
+      - {metric: cold_joints, unit: joints, limit: max, warn: 1, fail: 3, defect: Cold solder joints, on_fail: rework, caused_by: stringing, typical: [0.1, 0.25]}
+      - {metric: finger_interruptions, unit: "% area", limit: max, warn: 2, fail: 4, defect: Finger interruptions, on_fail: rework, caused_by: cell_inspection, typical: [0.6, 0.3]}
+
+  - id: lamination
+    name: Lamination
+    checks:
+      - {metric: plate_temp_error, unit: C, limit: max, warn: 3, fail: 6, defect: Laminator temperature out of range, on_fail: scrap, typical: [0.9, 0.5]}
+      - {metric: vacuum_pressure, unit: Pa, limit: max, warn: 80, fail: 120, defect: Poor laminator vacuum, on_fail: scrap, typical: [45, 8]}
+
+  - id: trim_visual
+    name: Edge trimming and post-lamination visual
+    checks:
+      - {metric: bubble_area, unit: mm2, limit: max, warn: 10, fail: 40, defect: Bubbles, on_fail: scrap, caused_by: lamination, typical: [1.5, 1.5]}
+      - {metric: delaminated_area, unit: mm2, limit: max, warn: 5, fail: 20, defect: Delamination, on_fail: scrap, caused_by: lamination, typical: [0.5, 0.8]}
+
+  - id: framing
+    name: Framing
+    checks:
+      - {metric: corner_gap, unit: mm, limit: max, warn: 0.5, fail: 1.0, defect: Frame corner gap, on_fail: rework, typical: [0.15, 0.07]}
+      - {metric: sealant_gap, unit: mm, limit: max, warn: 3, fail: 8, defect: Gap in frame sealant, on_fail: rework, typical: [0.5, 0.5]}
+
+  - id: junction_box
+    name: Junction box attachment
+    checks:
+      - {metric: box_offset, unit: mm, limit: max, warn: 2, fail: 4, defect: Misplaced junction box, on_fail: rework, typical: [0.6, 0.3]}
+      - {metric: terminal_pull, unit: N, limit: min, warn: 40, fail: 30, defect: Weak terminal joint, on_fail: rework, typical: [60, 4]}
+
+  - id: curing
+    name: Sealant curing
+    checks:
+      - {metric: cure_hours, unit: h, limit: min, warn: 4, fail: 3, defect: Under-cured sealant, on_fail: rework, typical: [6, 0.4]}
+
+  - id: iv_flash
+    name: IV flash test
+    checks:
+      - {metric: power_vs_label, unit: "%", limit: min, warn: 100, fail: 97, defect: Low power output, on_fail: downgrade, caused_by: cell_inspection, typical: [101.5, 0.3]}
+      - {metric: fill_factor, unit: "%", limit: min, warn: 77, fail: 74, defect: Low fill factor, on_fail: downgrade, caused_by: stringing, typical: [80, 0.6]}
+
+  - id: safety_test
+    name: Hipot, insulation and ground test
+    checks:
+      - {metric: leakage_current, unit: uA, limit: max, warn: 25, fail: 50, defect: Insulation leakage, on_fail: scrap, caused_by: lamination, typical: [8, 3]}
+      - {metric: ground_resistance, unit: ohm, limit: max, warn: 0.07, fail: 0.1, defect: Poor frame grounding, on_fail: rework, caused_by: framing, typical: [0.03, 0.008]}
+
+  - id: final_el
+    name: Final EL
+    gate: true
+    checks:
+      - {metric: new_cracks, unit: cells, limit: max, warn: 0, fail: 2, defect: Cracks added after lamination, on_fail: scrap, caused_by: framing, typical: [0, 0.1]}
+
+  - id: final_visual
+    name: Final visual, label and packing
+    checks:
+      - {metric: label_errors, unit: count, limit: max, warn: 0, fail: 1, defect: Wrong or missing label, on_fail: rework, typical: [0, 0.1]}
+      - {metric: cosmetic_marks, unit: count, limit: max, warn: 2, fail: 5, defect: Cosmetic marks, on_fail: downgrade, typical: [0.4, 0.4]}

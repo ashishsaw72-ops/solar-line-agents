@@ -1,0 +1,113 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	cell_inspection(cell_inspection)
+	glass_loading(glass_loading)
+	front_encapsulant(front_encapsulant)
+	stringing(stringing)
+	string_layup(string_layup)
+	bussing(bussing)
+	rear_layup(rear_layup)
+	pre_lam_el(pre_lam_el)
+	lamination(lamination)
+	trim_visual(trim_visual)
+	framing(framing)
+	junction_box(junction_box)
+	curing(curing)
+	iv_flash(iv_flash)
+	safety_test(safety_test)
+	final_el(final_el)
+	final_visual(final_visual)
+	supervisor(supervisor)
+	advise(advise)
+	human_review(human_review)
+	rework(rework)
+	ship(ship)
+	scrap(scrap)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> cell_inspection;
+	advise --> human_review;
+	bussing --> supervisor;
+	cell_inspection --> supervisor;
+	curing --> supervisor;
+	final_el --> supervisor;
+	final_visual --> supervisor;
+	framing --> supervisor;
+	front_encapsulant --> supervisor;
+	glass_loading --> supervisor;
+	human_review -.-> bussing;
+	human_review -.-> cell_inspection;
+	human_review -.-> curing;
+	human_review -.-> final_el;
+	human_review -.-> final_visual;
+	human_review -.-> framing;
+	human_review -.-> front_encapsulant;
+	human_review -.-> glass_loading;
+	human_review -.-> iv_flash;
+	human_review -.-> junction_box;
+	human_review -.-> lamination;
+	human_review -.-> pre_lam_el;
+	human_review -.-> rear_layup;
+	human_review -.-> rework;
+	human_review -.-> safety_test;
+	human_review -.-> scrap;
+	human_review -.-> ship;
+	human_review -.-> string_layup;
+	human_review -.-> stringing;
+	human_review -.-> trim_visual;
+	iv_flash --> supervisor;
+	junction_box --> supervisor;
+	lamination --> supervisor;
+	pre_lam_el --> supervisor;
+	rear_layup --> supervisor;
+	rework -.-> bussing;
+	rework -.-> cell_inspection;
+	rework -.-> curing;
+	rework -.-> final_el;
+	rework -.-> final_visual;
+	rework -.-> framing;
+	rework -.-> front_encapsulant;
+	rework -.-> glass_loading;
+	rework -.-> iv_flash;
+	rework -.-> junction_box;
+	rework -.-> lamination;
+	rework -.-> rear_layup;
+	rework -.-> safety_test;
+	rework -.-> string_layup;
+	rework -.-> stringing;
+	rework -.-> trim_visual;
+	safety_test --> supervisor;
+	string_layup --> supervisor;
+	stringing --> supervisor;
+	supervisor -.-> advise;
+	supervisor -.-> bussing;
+	supervisor -.-> cell_inspection;
+	supervisor -.-> curing;
+	supervisor -.-> final_el;
+	supervisor -.-> final_visual;
+	supervisor -.-> framing;
+	supervisor -.-> front_encapsulant;
+	supervisor -.-> glass_loading;
+	supervisor -.-> iv_flash;
+	supervisor -.-> junction_box;
+	supervisor -.-> lamination;
+	supervisor -.-> pre_lam_el;
+	supervisor -.-> rear_layup;
+	supervisor -.-> rework;
+	supervisor -.-> safety_test;
+	supervisor -.-> scrap;
+	supervisor -.-> ship;
+	supervisor -.-> string_layup;
+	supervisor -.-> stringing;
+	supervisor -.-> trim_visual;
+	trim_visual --> supervisor;
+	scrap --> __end__;
+	ship --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+

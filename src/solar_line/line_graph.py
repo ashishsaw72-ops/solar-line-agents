@@ -33,6 +33,15 @@ def panel_config(run: str, panel: int) -> dict:
     }
 
 
+def was_cut_off(saved) -> bool:
+    """True if the program died partway, rather than finishing or pausing for a person.
+
+    Look at `tasks`, not `next`: a step whose result was saved just before the crash is
+    missing from `next`, which makes unfinished work look finished.
+    """
+    return bool(saved.tasks) and not saved.interrupts
+
+
 def build_line_graph(panel_graph, advisor: Advisor, run: str, checkpointer=None):
     def run_panel(state: LineState) -> dict:
         panel = len(state.get("results", [])) + 1
@@ -43,7 +52,7 @@ def build_line_graph(panel_graph, advisor: Advisor, run: str, checkpointer=None)
             if not saved.values:
                 start = {"panel": panel, "repairs": state.get("repairs", {}), "status": "running"}
                 panel_graph.invoke(start, config)
-            elif saved.next and saved.next != ("human_review",):
+            elif was_cut_off(saved):
                 panel_graph.invoke(None, config)  # we crashed mid-panel: carry on from there
             return panel_graph.get_state(config).values
 

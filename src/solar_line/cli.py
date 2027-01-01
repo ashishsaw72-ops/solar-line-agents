@@ -10,7 +10,7 @@ from langgraph.types import Command
 
 from solar_line.advisor import ClaudeAdvisor, RuleAdvisor
 from solar_line.config import load_line
-from solar_line.line_graph import STEP_LIMIT, build_line_graph, panel_config
+from solar_line.line_graph import STEP_LIMIT, build_line_graph, panel_config, was_cut_off
 from solar_line.machines import SimulatedMachines
 from solar_line.panel_graph import build_panel_graph
 
@@ -47,7 +47,7 @@ def run(args, panel_graph, advisor, saver) -> None:
     graph = build_line_graph(panel_graph, advisor, args.run, saver)
     config = {"configurable": {"thread_id": args.run}, "recursion_limit": STEP_LIMIT}
     saved = graph.get_state(config)
-    if saved.values and not saved.next:
+    if saved.values and not saved.tasks:
         raise SystemExit(f"Run '{args.run}' has finished. Pick a new --run name.")
 
     # An unfinished run carries on from its last saved step.
@@ -75,10 +75,14 @@ def review(args, panel_graph, advisor, saver) -> None:
 
     for panel in [args.panel] if args.panel else held:
         config = panel_config(args.run, panel)
-        waiting = panel_graph.get_state(config).interrupts
-        if waiting and args.panel:
+        saved = panel_graph.get_state(config)
+        if was_cut_off(saved):
+            # Finish what was under way. Any new question needs its own decision.
+            print(f"Panel {panel} was cut off earlier. Carrying on from its last saved step.")
+            panel_graph.invoke(None, config)
+        elif saved.interrupts and args.panel:
             panel_graph.invoke(Command(resume=args.decision), config)
-            waiting = panel_graph.get_state(config).interrupts
+        waiting = panel_graph.get_state(config).interrupts
         if waiting:
             ask = waiting[0].value
             print(f"Panel {panel} waiting at {ask['station']}. {ask['advice']}")
